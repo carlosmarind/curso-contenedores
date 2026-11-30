@@ -77,7 +77,7 @@ docker build -t curso-contenedores:local .
 docker run --rm -p 3000:3000 -e ENABLE_DB=false curso-contenedores:local
 ```
 
-Los Dockerfiles usan `node:24.21.0-bookworm-slim`.
+Los Dockerfiles usan `node:24`.
 
 #### Configuraciones y variables de ambiente
 
@@ -235,20 +235,83 @@ curl -X POST http://localhost:3000/users \
 curl 'http://localhost:3000/users?page=1&limit=10'
 ```
 
-#### Gestion de secretos con WordPress y MySQL
+## Modulo 2 - Fundamentos de Kubernetes
 
-El archivo [docker-compose/docker-compose.yaml](https://github.com/carlosmarind/curso-contenedores-template/blob/develop/docker-compose/docker-compose.yaml)
-es un ejercicio separado de WordPress y MySQL con archivos de secretos propios;
-no corresponde a la API NestJS. Desde la raiz puedes validarlo e iniciarlo con:
+### Clase 3 - Pods, Deployments, networking y Services
+
+Para estos ejercicios necesitas kubectl y acceso a un cluster.
+
+| Archivo | Contenido de esta clase |
+| --- | --- |
+| [kubernetes.yaml](kubernetes.yaml) | Namespace, Deployment de la API y Service. |
+
+`kubernetes.yaml` reune la solucion de las clases 3 y 4. En esta clase se revisan
+los objetos anteriores; la configuracion de la BD, el Ingress y los comandos para
+aplicar la solucion completa quedan en la clase 4.
 
 ```bash
-docker compose -f docker-compose/docker-compose.yaml config --quiet
-docker compose -f docker-compose/docker-compose.yaml up -d
+kubectl config current-context
 ```
 
-WordPress se publica en `http://localhost:8080`. Los archivos de
-`docker-compose/secrets/` contienen claves de ejemplo: MySQL usa
-`mysql_root_password` para `root`, y tanto MySQL como WordPress usan
-`wordpress_db_password` para `user_wordpress`. El healthcheck usa `mysqladmin ping`:
-comprueba que el servidor responde, sin garantizar que la autenticacion o las
-consultas de WordPress funcionen.
+### Clase 4 - ConfigMap, Secret, volumenes, Ingress y despliegue
+
+| Archivo | Contenido |
+| --- | --- |
+| [kubernetes.yaml](kubernetes.yaml) | ConfigMap, Secret e Ingress, junto a los objetos de la clase 3. |
+| [bbdd.yaml](bbdd.yaml) | Deployment de PostgreSQL, Service y PersistentVolumeClaim. |
+
+Revisa el contexto activo, las credenciales de ejemplo y las imagenes antes de
+aplicar los manifiestos en tu cluster de laboratorio. Se necesita almacenamiento
+para el PVC de PostgreSQL. El Ingress requiere un controlador instalado y que
+`app.local` resuelva a su direccion.
+El Deployment referencia una imagen en GHCR y el Secret de registro `regcred-gh`:
+para una imagen privada, crea ese Secret en `curso-contenedores` antes del rollout.
+Adapta la imagen si vas a usar tu propio registro.
+
+Kubernetes no carga el `.env` local: la API obtiene `AMBIENTE`, `ENABLE_DB`,
+`DB_HOST`, `DB_USERNAME` y `DB_NAME` del ConfigMap, y `DB_PASSWORD` del Secret.
+`PORT` y `DB_PORT` no se definen en los manifiestos y usan 3000 y 5432.
+PostgreSQL toma el usuario, la base de datos y la contrasena de esos mismos
+objetos. Los datos quedan en el PVC; cambiar ConfigMap o Secret no modifica las
+credenciales de una BD ya inicializada ni reinicia los Pods de la API por si solo.
+
+```bash
+kubectl apply -n curso-contenedores -f kubernetes.yaml
+kubectl apply -n curso-contenedores -f bbdd.yaml
+kubectl rollout status deployment/curso-contenedores-postgres -n curso-contenedores
+kubectl rollout status deployment/curso-contenedores -n curso-contenedores
+kubectl get deployment,pods,service,ingress -n curso-contenedores
+```
+
+`kubernetes.yaml` crea el namespace y habilita la base de datos. La API puede
+reintentar o reiniciarse hasta que PostgreSQL este disponible. El parametro
+`-n curso-contenedores` tambien coloca el ConfigMap y el Secret en el namespace
+correcto: esos dos objetos no declaran `metadata.namespace`.
+
+Para acceder sin configurar el Ingress:
+
+```bash
+kubectl port-forward service/curso-contenedores 3000:80 -n curso-contenedores
+```
+
+En otra terminal:
+
+```bash
+curl http://localhost:3000/health/ready
+```
+
+#### Probes y estado de la aplicacion
+
+| Metodo | Ruta | Funcion |
+| --- | --- | --- |
+| GET | `/health/live` | Indica que la aplicacion esta viva. |
+| GET | `/health/ready` | Comprueba si esta lista; con la base de datos habilitada tambien verifica su conexion. |
+
+Readiness ejecuta `SELECT 1` cuando la BD esta habilitada y devuelve HTTP 503 si
+la consulta falla o no responde en dos segundos. Liveness comprueba la aplicacion
+sin consultar PostgreSQL. El plazo de readiness limita la espera HTTP; no cancela
+una consulta pendiente en el driver.
+
+Para probar readiness ante una caida, interrumpe PostgreSQL solo en un entorno de
+laboratorio: `/health/ready` debe devolver 503 y `/health/live` debe seguir
+respondiendo 200. Restablece PostgreSQL al terminar.
