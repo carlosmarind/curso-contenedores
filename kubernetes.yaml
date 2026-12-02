@@ -4,3 +4,59 @@ metadata:
   name: curso-contenedores
   labels:
     app: curso-contenedores
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: curso-contenedores-config
+data:
+  AMBIENTE: develop
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: curso-contenedores
+  namespace: curso-contenedores
+  labels:
+    app: curso-contenedores
+spec:
+  replicas: 5
+  selector:
+    matchLabels:
+      app: curso-contenedores
+  template:
+    metadata:
+      labels:
+        app: curso-contenedores
+    spec:
+      containers:
+        - name: bootcamp-react
+          image: carlosmarind/curso-contenedores:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 3000
+          env:
+            - name: PORT
+              value: "3000"
+            - name: AMBIENTE
+              valueFrom:
+                configMapKeyRef:
+                  name: curso-contenedores-config
+                  key: AMBIENTE
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: curso-contenedores
+  namespace: curso-contenedores
+  labels:
+    app: curso-contenedores
+spec:
+  selector:
+    app: curso-contenedores
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 80
+      targetPort: 3000
