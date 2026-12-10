@@ -15,7 +15,7 @@ data:
   DB_PORT: "5432"
   DB_NAME: cursodb
   DB_USERNAME: pguser-app
-  ENABLE_DB: "false"
+  ENABLE_DB: "true"
 
 ---
 apiVersion: v1
@@ -82,6 +82,11 @@ spec:
                 secretKeyRef:
                   name: curso-contenedores-secret
                   key: DB_PASSWORD
+            - name: ENABLE_DB
+              valueFrom:
+                configMapKeyRef:
+                  name: curso-contenedores-config
+                  key: ENABLE_DB
           resources:
             requests:
               cpu: "100m"
@@ -122,3 +127,24 @@ spec:
     - name: http
       port: 80
       targetPort: 3000
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: curso-contenedores
+  namespace: curso-contenedores
+  labels:
+    app: curso-contenedores
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: app.local
+      http:
+        paths:
+          - pathType: Prefix
+            path: /
+            backend:
+              service:
+                name: curso-contenedores
+                port:
+                  number: 80
