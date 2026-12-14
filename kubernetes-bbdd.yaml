@@ -37,13 +37,6 @@ spec:
                 secretKeyRef:
                   name: curso-contenedores-secret
                   key: DB_PASSWORD
-          resources:
-            requests:
-              cpu: "100m"
-              memory: "128Mi"
-            limits:
-              cpu: "500m"
-              memory: "512Mi"
           readinessProbe:
             exec:
               command:
@@ -64,12 +57,22 @@ spec:
             periodSeconds: 10
             timeoutSeconds: 5
             failureThreshold: 10
+          resources:
+            requests:
+              # Recursos minimos reservados para que el scheduler ubique el Pod.
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              # Tope maximo de recursos que el contenedor puede consumir.
+              cpu: "500m"
+              memory: "512Mi"
           volumeMounts:
             - name: postgres-storage
               mountPath: /var/lib/postgresql
       volumes:
         - name: postgres-storage
           persistentVolumeClaim:
+            # Vincula el volumen del pod con el pvc que debe estar declarado
             claimName: curso-contenedores-postgres-pvc
 ---
 apiVersion: v1
@@ -78,7 +81,7 @@ metadata:
   name: curso-contenedores-postgres
   namespace: curso-contenedores
   labels:
-    app: curso-contenedores
+    app: curso-contendores-postgres
 spec:
   type: ClusterIP
   selector:
@@ -88,7 +91,6 @@ spec:
       port: 5432
       targetPort: 5432
 ---
-
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -96,10 +98,10 @@ metadata:
   namespace: curso-contenedores
 spec:
   accessModes:
-    - ReadWriteOnce
-    #- ReadOnlyMany
-    #- readWriteMany 
-    #- ReadWriteOncePod
+    - ReadWriteOnce       # Lectura/escritura desde un unico nodo
+    #- ReadOnlyMany       # solo lectura desde multiples nodos
+    #- ReadWriteMany      # lectura/escritura desde multiples nodos
+    #- ReadWriteOncePod   # lectura escritura desde un unido pod
   resources:
     requests:
       storage: 1G

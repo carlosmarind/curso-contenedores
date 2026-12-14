@@ -1,10 +1,9 @@
 # Curso de Contenedores - API NestJS
 
-Base de la aplicacion para el modulo de Docker en el curso de contenedores. Este README contiene las dos
-primeras clases: construccion de imagenes, configuracion, Compose y secretos.
-Los archivos resueltos de Docker estan en la rama `develop` y se incorporan al
-repositorio de los alumnos durante las clases. Ejecuta los comandos de cada
-ejemplo despues de incorporar sus archivos a tu repositorio.
+La rama `main` contiene la base de la aplicacion para los alumnos. Esta rama,
+`develop`, conserva la solucion organizada por las nueve clases del curso.
+Cada clase agrupa sus explicaciones, archivos y comandos para incorporarlos
+como bloque al README de los alumnos a medida que avanza el curso.
 
 ## Preparacion de la aplicacion
 
@@ -51,7 +50,7 @@ Archivos de la aplicacion:
 
 #### Construccion de una imagen
 
-[Dockerfile.v2](https://github.com/carlosmarind/curso-contenedores-template/blob/develop/Dockerfile.v2) usa una sola etapa:
+[Dockerfile.v2](Dockerfile.v2) usa una sola etapa:
 conserva el codigo fuente y las dependencias de desarrollo. Ademas,
 copia el contexto antes de instalar, por lo que cambiar el codigo invalida la
 cache de instalacion.
@@ -63,12 +62,12 @@ docker run --rm -p 3000:3000 -e ENABLE_DB=false curso-contenedores:sin-multistag
 
 #### Optimizacion con multistage
 
-El [Dockerfile](https://github.com/carlosmarind/curso-contenedores-template/blob/develop/Dockerfile) utiliza tres etapas: compilacion, instalacion de
+El [Dockerfile](Dockerfile) utiliza tres etapas: compilacion, instalacion de
 dependencias de produccion y ejecucion. La imagen final contiene la aplicacion
 compilada y las dependencias necesarias; ejecuta `node dist/main.js` con el
 usuario `node`.
 
-[.dockerignore](https://github.com/carlosmarind/curso-contenedores-template/blob/develop/.dockerignore) excluye del contexto, entre otros archivos,
+[.dockerignore](.dockerignore) excluye del contexto, entre otros archivos,
 `node_modules`, `dist`, `.git`, `.env*` y la cobertura de pruebas. La configuracion
 del entorno se entrega al ejecutar el contenedor.
 
@@ -77,7 +76,7 @@ docker build -t curso-contenedores:local .
 docker run --rm -p 3000:3000 -e ENABLE_DB=false curso-contenedores:local
 ```
 
-Los Dockerfiles usan `node:24`.
+Los Dockerfiles usan `node:24.21.0-bookworm-slim`.
 
 #### Configuraciones y variables de ambiente
 
@@ -125,7 +124,7 @@ incluye `undefined`. No dejes `PORT` vacio: usa un puerto entero valido.
 
 #### Docker Compose con PostgreSQL
 
-El [docker-compose.yaml](https://github.com/carlosmarind/curso-contenedores-template/blob/develop/docker-compose.yaml) de la raiz crea PostgreSQL 18,
+El [docker-compose.yaml](docker-compose.yaml) de la raiz crea PostgreSQL 18,
 construye la API, publica el puerto 3000 y conecta ambos servicios mediante
 `app-network`. PostgreSQL conserva sus datos en el volumen `db_data`.
 
@@ -235,6 +234,24 @@ curl -X POST http://localhost:3000/users \
 curl 'http://localhost:3000/users?page=1&limit=10'
 ```
 
+#### Gestion de secretos con WordPress y MySQL
+
+El archivo [docker-compose/docker-compose.yaml](docker-compose/docker-compose.yaml)
+es un ejercicio separado de WordPress y MySQL con archivos de secretos propios;
+no corresponde a la API NestJS. Desde la raiz puedes validarlo e iniciarlo con:
+
+```bash
+docker compose -f docker-compose/docker-compose.yaml config --quiet
+docker compose -f docker-compose/docker-compose.yaml up -d
+```
+
+WordPress se publica en `http://localhost:8080`. Los archivos de
+`docker-compose/secrets/` contienen claves de ejemplo: MySQL usa
+`mysql_root_password` para `root`, y tanto MySQL como WordPress usan
+`wordpress_db_password` para `user_wordpress`. El healthcheck usa `mysqladmin ping`:
+comprueba que el servidor responde, sin garantizar que la autenticacion o las
+consultas de WordPress funcionen.
+
 ## Modulo 2 - Fundamentos de Kubernetes
 
 ### Clase 3 - Pods, Deployments, networking y Services
@@ -258,7 +275,7 @@ kubectl config current-context
 | Archivo | Contenido |
 | --- | --- |
 | [kubernetes.yaml](kubernetes.yaml) | ConfigMap, Secret e Ingress, junto a los objetos de la clase 3. |
-| [bbdd.yaml](bbdd.yaml) | Deployment de PostgreSQL, Service y PersistentVolumeClaim. |
+| [kubernetes-bbdd.yaml](kubernetes-bbdd.yaml) | Deployment de PostgreSQL, Service y PersistentVolumeClaim. |
 
 Revisa el contexto activo, las credenciales de ejemplo y las imagenes antes de
 aplicar los manifiestos en tu cluster de laboratorio. Se necesita almacenamiento
@@ -277,7 +294,7 @@ credenciales de una BD ya inicializada ni reinicia los Pods de la API por si sol
 
 ```bash
 kubectl apply -n curso-contenedores -f kubernetes.yaml
-kubectl apply -n curso-contenedores -f bbdd.yaml
+kubectl apply -n curso-contenedores -f kubernetes-bbdd.yaml
 kubectl rollout status deployment/curso-contenedores-postgres -n curso-contenedores
 kubectl rollout status deployment/curso-contenedores -n curso-contenedores
 kubectl get deployment,pods,service,ingress -n curso-contenedores
@@ -315,3 +332,81 @@ una consulta pendiente en el driver.
 Para probar readiness ante una caida, interrumpe PostgreSQL solo en un entorno de
 laboratorio: `/health/ready` debe devolver 503 y `/health/live` debe seguir
 respondiendo 200. Restablece PostgreSQL al terminar.
+
+## Modulo 3 - CI/CD con Jenkins
+
+### Clase 5 - Dependencias, compilacion y testing automatizado
+
+Las pruebas usan Jest 30 y ts-jest 29; sus scripts habilitan los modulos VM de
+Node para cargar los paquetes ESM de NestJS 12. Los archivos `src/**/*.spec.ts`
+contienen las pruebas de la aplicacion.
+
+```bash
+pnpm run lint
+ENABLE_DB=false pnpm test --runInBand
+ENABLE_DB=false pnpm run test:watch
+ENABLE_DB=false pnpm run test:cov
+pnpm run build
+pnpm run start:prod
+```
+
+Las pruebas anteriores fuerzan `ENABLE_DB=false` para no abrir la conexion a
+PostgreSQL configurada en `.env`. Las pruebas HTTP de usuarios sustituyen solo
+el repositorio de BD; no necesitan un servidor PostgreSQL.
+
+`start:prod` ejecuta la compilacion de `dist/`; primero ejecuta `build`.
+`--runInBand` ejecuta las pruebas en un solo proceso para reducir el consumo de
+memoria.
+
+### Clase 6 - Jenkins, agentes, pipelines y publicacion de imagenes
+
+| Archivo | Proposito |
+| --- | --- |
+| [Jenkinsfile.v1](Jenkinsfile.v1) | Primeros pasos y comparacion de agentes Kubernetes, agente con etiqueta `wsl2` y contenedor Docker. |
+| [Jenkinsfile.v2](Jenkinsfile.v2) | Usa `agent-node.yaml` y muestra comandos en los contenedores de herramientas, Node y kubectl. |
+| [agent-node.yaml](agent-node.yaml) | Plantilla del Pod de herramientas para Jenkins. |
+| [Jenkinsfile](Jenkinsfile) | Instala dependencias, ejecuta lint y pruebas, compila, construye y publica imagenes; el despliegue se revisa en la clase 7. |
+
+El pipeline principal requiere Declarative Pipeline y Kubernetes plugin;
+para el despliegue de la clase 7 tambien requiere Kubernetes CLI plugin. La v1
+tambien necesita Docker Pipeline y un agente con etiqueta `wsl2` capaz de ejecutar Docker para su ejemplo de agente Docker.
+Las versiones v1 y v2 son ejemplos progresivos; no publican ni despliegan la API.
+
+Los agentes Node de Jenkins usan `node:24.21.0-bookworm-slim`.
+
+#### Compilacion y empaquetado en Docker
+
+La CI automatiza los comandos de la clase 5. Para construir las imagenes utiliza
+el Dockerfile multistage de la clase 1.
+
+El pipeline principal usa Node para CI y BuildKit rootless para construir y
+publicar. Publica en
+`carlosmarind/curso-contenedores` de Docker Hub y en
+`ghcr.io/carlosmarind/curso-contenedores`, con etiquetas `sha-<commit>` y `latest`.
+La publicacion solo se ejecuta desde `develop` en un job Multibranch. En otras ramas que incluyan este Jenkinsfile se ejecuta solo CI;
+la base inicial de `main` no contiene un Jenkinsfile.
+`latest` sigue la solucion de `develop`. La etiqueta `sha-<commit>` usa el SHA
+completo de `GIT_COMMIT` del checkout y evita colisiones entre numeros de ejecucion
+de distintos jobs.
+
+#### Secretos y credenciales para publicar
+
+Secrets `regcred-dh` y `regcred-gh` en el namespace del agente, montados por
+`agent-node.yaml` para autenticar BuildKit en los registros.
+
+### Clase 7 - Deployment con Jenkins
+
+La etapa de despliegue del [Jenkinsfile](Jenkinsfile) solo se ejecuta desde
+`develop` en un job Multibranch. Usa kubectl para actualizar el Deployment
+existente con la misma etiqueta `sha-<commit>` de GHCR que acaba de publicar y
+espera el resultado del rollout.
+
+Requisitos propios del despliegue:
+
+- Kubernetes CLI plugin para `withKubeConfig`.
+- Credencial Jenkins `kubernetes-config` para acceder al cluster de despliegue.
+- Deployment `curso-contenedores` ya creado en el namespace `curso-contenedores`,
+  como se muestra en la clase 4; el pipeline actualiza su imagen, no aplica todos
+  los manifiestos.
+- Secret `regcred-gh` tambien en el namespace de la aplicacion si la imagen es
+  privada; el Secret montado en el agente no se copia a ese namespace.
