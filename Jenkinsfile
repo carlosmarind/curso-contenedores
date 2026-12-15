@@ -1,7 +1,6 @@
 pipeline {
 
     agent any
-
     stages {
         stage("primer paso"){
             steps{
@@ -13,6 +12,11 @@ pipeline {
             steps{
                 sh 'echo "saludos desde el terminal en mi segundo stage de jenkins"'
                 sh 'echo "saludos otra vez desde el terminal en mi segundo stage de jenkins"'
+            }
+        }
+        stage("tercer paso"){
+            steps{
+                sh "node -v"
             }
         }
     }
