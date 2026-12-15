@@ -1,0 +1,28 @@
+apiVersion: v1
+kind: Pod
+spec:
+    containers:
+      - name: herramientas
+        image: alpine:3.23
+        command:
+          - cat
+        tty: true
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "128Mi"
+          limits:
+            cpu: "1000m"
+            memory: "5120Mi"
+      - name: node-tool
+        image: node:24
+        command:
+          - cat
+        tty: true
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "128Mi"
+          limits:
+            cpu: "1000m"
+            memory: "5120Mi"
