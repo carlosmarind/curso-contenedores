@@ -12,7 +12,7 @@ spec:
         command:
           - cat
         tty: true
-      - name: node-tools
+      - name: node-tool
         image: node:24
         command:
           - cat
