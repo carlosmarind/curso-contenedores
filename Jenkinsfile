@@ -1,6 +1,19 @@
 pipeline {
 
-    agent any
+    agent {
+        kubernetes {
+            yaml '''
+apiVersion: v1
+kind: Pod
+spec:
+    containers:
+      - name: herramientas
+        image: alpine:3.23
+      - name: node-tools
+        image: node:24
+'''
+        }
+    }
     stages {
         stage("primer paso"){
             steps{
@@ -16,7 +29,9 @@ pipeline {
         }
         stage("tercer paso"){
             steps{
-                sh "node -v"
+                    container("node-tool"){
+                        sh "node -v"
+                    }
             }
         }
     }
