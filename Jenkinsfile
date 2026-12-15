@@ -9,8 +9,14 @@ spec:
     containers:
       - name: herramientas
         image: alpine:3.23
+        command:
+          - cat
+        tty: true
       - name: node-tools
         image: node:24
+        command:
+          - cat
+        tty: true
 '''
         }
     }
