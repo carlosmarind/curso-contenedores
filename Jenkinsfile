@@ -14,5 +14,10 @@ pipeline {
                 sh 'pnpm --version'
             }
         }
+        stage("CI - Instalacion de dependencias"){
+            steps{
+                sh 'pnpm install --frozen-lockfile'
+            }
+        }
     }
 }
