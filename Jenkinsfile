@@ -19,5 +19,10 @@ pipeline {
                 sh 'pnpm install --frozen-lockfile'
             }
         }
+        stage("CI - Construccion de aplicacion"){
+            steps{
+                sh 'pnpm build'
+            }
+        }
     }
 }
