@@ -34,5 +34,13 @@ pipeline {
                 sh 'pnpm build'
             }
         }
+        stage("CD - Construccion de imagen y delivery"){
+            steps{
+                container("buildkit"){
+                    sh 'buildctl-daemonless.sh -v'
+                }
+            }
+
+        }
     }
 }
