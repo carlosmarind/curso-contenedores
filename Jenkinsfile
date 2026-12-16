@@ -38,6 +38,13 @@ pipeline {
             steps{
                 container("buildkit"){
                     sh 'buildctl-daemonless.sh -v'
+                    sh '''
+                    buildctl-daemonless.sh build \
+                    --frontend dockerfile.v0 \
+                    --local context=.
+                    --local dockerfile=. \
+                    --output type=image,"name=carlosmarind/curso-contenedores:latest"
+                    '''
                 }
             }
 
