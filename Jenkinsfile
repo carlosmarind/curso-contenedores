@@ -6,6 +6,13 @@ pipeline {
             yamlFile 'agent-node.yaml'
         }
     }
+
+    environment{
+        // Repositorio de destino en Docker Hub, sin etiqueta.
+        DH_REPO = 'carlosmarind/curso-contenedores'
+        // Namespace de la aplicacion que se actualizara durante el despliegue.
+        K8S_NAMESPACE = 'curso-contenedores'
+    }
     stages {
         stage("CI - Activacion de pnpm"){
             steps{
@@ -40,13 +47,14 @@ pipeline {
                     sh 'buildctl-daemonless.sh -v'
                     sh '''
                     
+                    IMAGE_TAG="sha-${GIT_COMMIT:0:7}"
                     export DOCKER_CONFIG=/docker-config/dockerhub
 
                     buildctl-daemonless.sh build \
                     --frontend dockerfile.v0 \
                     --local context=. \
                     --local dockerfile=. \
-                    --output type=image,"name=carlosmarind/curso-contenedores:latest",push=true
+                    --output type=image,"name=${GH_REPO}:${IMAGE_TAG}",push=true
                     '''
                 }
             }
