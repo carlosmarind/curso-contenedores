@@ -38,3 +38,14 @@ spec:
           limits:
             cpu: "2000m"
             memory: "2Gi"
+        volumeMounts:
+          - name: regcred-dh
+            mountPath: /docker-config/dockerhub
+            readOnly: true
+volumes:
+  - name: regcred-dh
+    secret:
+      secretName: regcred-dh
+      items:
+        - key: .dockerconfigjson
+          path: config.json

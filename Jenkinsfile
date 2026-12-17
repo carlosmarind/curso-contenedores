@@ -39,6 +39,9 @@ pipeline {
                 container("buildkit"){
                     sh 'buildctl-daemonless.sh -v'
                     sh '''
+                    
+                    export DOCKER_CONFIG=/docker-config/dockerhub
+
                     buildctl-daemonless.sh build \
                     --frontend dockerfile.v0 \
                     --local context=. \
