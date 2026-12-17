@@ -54,7 +54,7 @@ pipeline {
                     --frontend dockerfile.v0 \
                     --local context=. \
                     --local dockerfile=. \
-                    --output type=image,"name=${GH_REPO}:${IMAGE_TAG}",push=true
+                    --output type=image,"name=${DH_REPO}:${IMAGE_TAG}",push=true
                     '''
                 }
             }
