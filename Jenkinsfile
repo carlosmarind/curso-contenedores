@@ -47,7 +47,7 @@ pipeline {
                     sh 'buildctl-daemonless.sh -v'
                     sh '''
                     
-                    IMAGE_TAG="sha-${GIT_COMMIT:0:7}"
+                    IMAGE_TAG="${GIT_COMMIT:0:7}"
                     export DOCKER_CONFIG=/docker-config/dockerhub
 
                     buildctl-daemonless.sh build \
