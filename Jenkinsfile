@@ -60,5 +60,21 @@ pipeline {
             }
 
         }
+        stage('CD - Despliegue continuo'){
+            steps{
+                container('kubectl-tool'){
+                    withKubeConfig([credentialsId: 'kubernetes-config']){
+                        sh '''
+                            IMAGE_TAG="${GIT_COMMIT:0:7}"
+
+                            kubectl -n ${K8S_NAMESPACE} set image deployment/curso-contenedores curso-contenedores=${DH_REPO}:${IMAGE_TAG}
+
+                            kubectl -n ${K8S_NAMESPACE} rollout status deployment/curso-contenedores
+
+                        '''
+                    }
+                }
+            }
+        }
     }
 }

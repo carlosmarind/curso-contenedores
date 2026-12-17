@@ -42,6 +42,18 @@ spec:
           - name: regcred-dh
             mountPath: /docker-config/dockerhub
             readOnly: true
+      - name: kubectl-tool
+        image: alpine/k8s:1.36.1
+        command:
+          - cat
+        tty: true
+        resources:
+          requests:
+            cpu: "500m"
+            memory: "256Mi"
+          limits:
+            cpu: "1000m"
+            memory: "1Gi"
     volumes:
       - name: regcred-dh
         secret:
