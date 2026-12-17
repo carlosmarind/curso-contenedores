@@ -139,15 +139,15 @@ spec:
     spec:
       # Credenciales para descargar imagenes de un registro privado.
       imagePullSecrets:
-        # Secret de acceso a GHCR; debe existir previamente en curso-contenedores.
-        - name: regcred-gh
+        # Secret de acceso a Dockerhub; debe existir previamente en curso-contenedores.
+        - name: regcred-dh
       # Lista de contenedores del Pod; aqui hay un contenedor de aplicacion.
       containers:
         # Nombre del contenedor. Jenkins usa este nombre a la izquierda del = en set image.
         - name: curso-contenedores
           # Registro, repositorio y etiqueta. latest es mutable; Jenkins despliega despues
           # una etiqueta sha-<commit> para identificar el codigo de la imagen construida.
-          image: ghcr.io/carlosmarind/curso-contenedores:latest
+          image: carlosmarind/curso-contenedores:latest
           # Consulta el registro al iniciar; puede reutilizar capas locales del mismo digest.
           # Cambiar la imagen asociada a latest no reinicia por si solo los Pods existentes.
           imagePullPolicy: Always
