@@ -25,3 +25,21 @@ rules:
   - apiGroups: ["apps"]
     resources: ["deployments"]
     verbs: ["get","list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: developer-role-binding
+  namespace: curso-contenedores
+  labels:
+    app: curso-contenedores
+  annotations:
+    description: "Asigna un developer-role al ServiceAccount cmd-sa"
+subjects:
+  - kind: ServiceAccount
+    name: cmd-sa
+    namespace: curso-contenedores
+roleRef:
+  kind: Role
+  name: developer-role
+  apiGroup: rbac.authorization.k8s.io
