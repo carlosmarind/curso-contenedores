@@ -7,7 +7,15 @@ metadata:
     app: curso-contendores
   annotations:
     description: "ServiceAccount de ejemplo para practicar RBAC"
-
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: cmd-token
+  namespace: curso-contenedores
+  annotations:
+    kubernetes.io/service-account.name: cmd-sa
+type: kubernetes.io/service-account-token
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
@@ -20,7 +28,7 @@ metadata:
     description: "Role de ejemplo para un perfil de desarrollador"
 rules:
   - apiGroups: [""]
-    resources: ["pods","configmaps","secrets"]
+    resources: ["pods","configmaps"]
     verbs: ["get","delete","list"]
   - apiGroups: ["apps"]
     resources: ["deployments"]
